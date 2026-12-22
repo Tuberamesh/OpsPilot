@@ -1,0 +1,3 @@
+{"timestamp":"2026-12-14T09:52:11Z","severity":"warning","service":"payments-api","message":"Gateway request retry scheduled after HTTP 503","attributes":{"attempt":3,"max_attempts":4,"correlation_id":"SYNTH-PAY-001","synthetic":true}}
+{"timestamp":"2026-12-14T09:53:11Z","severity":"error","service":"payments-api","message":"Payment gateway returned HTTP 503 after bounded retry budget","attributes":{"attempt":4,"max_attempts":4,"correlation_id":"SYNTH-PAY-001","idempotency_key_reused":true,"synthetic":true}}
+{"timestamp":"2026-12-14T09:53:12Z","severity":"error","service":"payments-api","message":"Payment gateway returned HTTP 503 after bounded retry budget","attributes":{"gateway_status":503,"correlation_id":"SYNTH-PAY-002","synthetic":true}}

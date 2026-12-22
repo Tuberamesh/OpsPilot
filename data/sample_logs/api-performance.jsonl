@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-14T10:41:06Z","severity":"warning","service":"catalog-api","message":"GET /v1/catalog p95 latency exceeded 2000 ms","attributes":{"p95_ms":2410,"request_rate_rps":86,"synthetic":true}}
+{"timestamp":"2026-12-14T10:42:06Z","severity":"error","service":"catalog-api","message":"Catalog request latency increased while CPU remained stable; database pool wait increased","attributes":{"p95_ms":2780,"cpu_percent":42,"pool_wait_ms":970,"synthetic":true}}

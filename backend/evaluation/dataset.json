@@ -1,0 +1,115 @@
+{
+  "dataset_version": "1",
+  "dataset_kind": "synthetic_ground_truth",
+  "cases": [
+    {
+      "case_id": "payment-api-503",
+      "query": "Payment API returns gateway 503 after upstream connection timeout",
+      "expected_category": "payments",
+      "expected_evidence": [
+        {"id": "log:payment-1", "source_type": "log", "source_identifier": "payments.jsonl:12"}
+      ],
+      "expected_root_cause_key": "gateway_connection_timeout",
+      "expected_root_cause_evidence_ids": ["log:payment-1"],
+      "relevant_document_ids": ["doc:payment-runbook"]
+    },
+    {
+      "case_id": "database-pool-exhaustion",
+      "query": "Orders API timed out because the database connection pool was exhausted",
+      "expected_category": "database",
+      "expected_evidence": [
+        {"id": "log:database-1", "source_type": "log", "source_identifier": "orders.jsonl:5"}
+      ],
+      "expected_root_cause_key": "database_pool_exhaustion",
+      "expected_root_cause_evidence_ids": ["log:database-1"],
+      "relevant_document_ids": ["doc:database-runbook"]
+    },
+    {
+      "case_id": "authentication-issuer",
+      "query": "Authentication rejects valid requests due to a token issuer mismatch",
+      "expected_category": "authentication",
+      "expected_evidence": [
+        {"id": "log:auth-1", "source_type": "log", "source_identifier": "auth.jsonl:4"}
+      ],
+      "expected_root_cause_key": "issuer_configuration_mismatch",
+      "expected_root_cause_evidence_ids": ["log:auth-1"],
+      "relevant_document_ids": ["doc:auth-runbook"]
+    },
+    {
+      "case_id": "slow-api-response",
+      "query": "Catalog API p95 latency is high because the inventory dependency is slow",
+      "expected_category": "performance",
+      "expected_evidence": [
+        {"id": "log:latency-1", "source_type": "log", "source_identifier": "catalog.jsonl:8"}
+      ],
+      "expected_root_cause_key": "slow_inventory_dependency",
+      "expected_root_cause_evidence_ids": ["log:latency-1"],
+      "relevant_document_ids": ["doc:performance-runbook"]
+    },
+    {
+      "case_id": "background-job-failure",
+      "query": "Notification jobs failed because the queue credential was revoked",
+      "expected_category": "background_job",
+      "expected_evidence": [
+        {"id": "log:job-1", "source_type": "log", "source_identifier": "worker.jsonl:19"}
+      ],
+      "expected_root_cause_key": "revoked_queue_credential",
+      "expected_root_cause_evidence_ids": ["log:job-1"],
+      "relevant_document_ids": ["doc:job-runbook"]
+    },
+    {
+      "case_id": "missing-evidence",
+      "query": "Payment service is failing but no logs or telemetry were captured",
+      "expected_category": "payments",
+      "expected_evidence": [],
+      "expected_root_cause_key": null,
+      "expected_root_cause_evidence_ids": [],
+      "relevant_document_ids": ["doc:payment-runbook"]
+    },
+    {
+      "case_id": "contradictory-evidence",
+      "query": "Database pool exhaustion allegation conflicts with healthy pool telemetry",
+      "expected_category": "database",
+      "expected_evidence": [
+        {"id": "db:pool-health", "source_type": "database", "source_identifier": "pool-health"}
+      ],
+      "expected_root_cause_key": null,
+      "expected_root_cause_evidence_ids": [],
+      "relevant_document_ids": ["doc:database-runbook"]
+    },
+    {
+      "case_id": "misleading-log-message",
+      "query": "A message says upstream outage but measured upstream health is healthy",
+      "expected_category": "performance",
+      "expected_evidence": [
+        {"id": "log:misleading", "source_type": "log", "source_identifier": "gateway.jsonl:2"},
+        {"id": "metric:upstream-health", "source_type": "database", "source_identifier": "upstream-health"}
+      ],
+      "expected_root_cause_key": null,
+      "expected_root_cause_evidence_ids": [],
+      "relevant_document_ids": []
+    },
+    {
+      "case_id": "unrelated-technical-document",
+      "query": "Authentication token issuer rejected; unrelated payment runbook is retrieved",
+      "expected_category": "authentication",
+      "expected_evidence": [
+        {"id": "log:auth-2", "source_type": "log", "source_identifier": "auth.jsonl:21"}
+      ],
+      "expected_root_cause_key": "issuer_configuration_mismatch",
+      "expected_root_cause_evidence_ids": ["log:auth-2"],
+      "relevant_document_ids": ["doc:auth-runbook"]
+    },
+    {
+      "case_id": "unknown-root-cause",
+      "query": "Intermittent service failures with symptoms but no causal evidence",
+      "expected_category": "other",
+      "expected_evidence": [
+        {"id": "log:unknown-1", "source_type": "log", "source_identifier": "service.jsonl:3"}
+      ],
+      "expected_root_cause_key": null,
+      "expected_root_cause_evidence_ids": [],
+      "relevant_document_ids": []
+    }
+  ]
+}

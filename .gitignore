@@ -1,0 +1,53 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+node_modules/
+dist/
+build/
+.vite/
+*.log
+*.sqlite
+*.sqlite3
+uploads/
+chroma/
+data/local/
+data/uploads/
+data/chroma/
+frontend/coverage/
+backend/.ruff_cache/
+backend/evaluation/results/
+
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Frontend
+node_modules/
+dist/
+coverage/
+
+# Editor and OS
+.DS_Store
+.vscode/

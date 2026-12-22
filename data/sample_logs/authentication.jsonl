@@ -1,0 +1,2 @@
+{"timestamp":"2026-12-14T10:28:44Z","severity":"warning","service":"auth-service","message":"Authentication token rejected because audience does not match configured API audience","attributes":{"error_code":"invalid_audience","request_id":"SYNTH-AUTH-041","synthetic":true}}
+{"timestamp":"2026-12-14T10:29:02Z","severity":"error","service":"auth-service","message":"Token issuer validation failed after identity configuration change","attributes":{"error_code":"invalid_issuer","config_version":"demo-3","synthetic":true}}
