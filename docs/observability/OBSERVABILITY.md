@@ -41,6 +41,14 @@ counts are recorded for retrieval/evidence diagnostics. Source excerpts are pers
 the report because the user needs evidence traceability; they are not copied into
 application logs.
 
+Security audit events are stored in the application PostgreSQL database and are available
+through administrator-only read endpoints. The optional PostgreSQL role provisioning
+limits the application role to SELECT/INSERT on `audit_logs`; database owners can still
+alter or remove events, and the application can append misleading events if compromised.
+There is no automatic retention, archival, or purge policy. Deployment operators must
+select and verify retention, backup, access, and alerting policies. Avoid forwarding
+credentials, request bodies, or document contents into external log collectors.
+
 ## Limitations
 
 Execution uses a bounded in-process thread pool, not a durable worker or restart-surviving
@@ -48,4 +56,7 @@ queue. A process restart can interrupt work; stale queued/running runs are marke
 a later poll and are not resumed. Async timeout cancellation cannot forcibly stop a
 synchronous Python thread already in progress. Existing HTTP, database, log-size, and
 inference timeouts bound the configured operations, but this design is not suitable for
-claiming durable or distributed execution.
+claiming durable or distributed execution. The in-memory rate limiter and worker state
+also require a single API process; multiple processes do not share reliable rate-limit or
+active-run state. No live PostgreSQL grants, TLS proxy, production log collector, or
+retention/restore policy has been verified.

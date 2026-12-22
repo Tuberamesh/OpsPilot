@@ -60,9 +60,12 @@ and MCP tool use. Passwords, cookie tokens, document bodies, and login email inp
 not stored in event details. Audit endpoints are administrator-only and read-only; normal
 API users cannot edit or delete audit events.
 
-Audit data has no application-level retention or tamper-proof archive policy. Database
-administrators can still alter it; production retention, access separation, and backups
-remain operational work.
+Audit data has no automatic retention or tamper-proof archive policy. When the provided
+PostgreSQL role grants are applied, the runtime application role can read and append audit
+events but cannot update, delete, or truncate them. A compromised application can still
+insert misleading events, and database owners/superusers can alter or remove the records.
+Choose a retention duration, backup/archive policy, and administrative access process
+before deployment; no retention duration is assumed here.
 
 ## API and Upload Protections
 
@@ -95,14 +98,20 @@ JSONL directory.
 
 Keep the root `.env` and frontend `.env.local` out of version control. `.env.example`
 contains development placeholders only. For production, explicitly set a PostgreSQL
-`DATABASE_URL`, exact HTTPS `CORS_ORIGINS`, `AUTH_REGISTRATION_ENABLED=false`, and
-`SESSION_COOKIE_SECURE=true` (or leave it unset to use the secure production default).
-Terminate HTTPS at a trusted reverse proxy and restrict network access to the API,
-database, and MCP process. See [configuration](../development/CONFIGURATION.md).
+`DATABASE_URL` for the non-owner runtime role, a separate PostgreSQL
+`INVESTIGATION_DATABASE_URL` for the read-only investigator role, exact HTTPS
+`CORS_ORIGINS`, `AUTH_REGISTRATION_ENABLED=false`, and `SESSION_COOKIE_SECURE=true` (or
+leave it unset to use the secure production default). `LOG_LEVEL=DEBUG` is rejected.
+Supply `MIGRATION_DATABASE_URL` only to Alembic, not to the API process. Terminate HTTPS
+at a trusted reverse proxy and configure Uvicorn to trust only that proxy's forwarded
+headers. See [configuration](../development/CONFIGURATION.md) and the
+[deployment guide](../development/DEPLOYMENT.md).
 
 The request limiter is in memory and process-local; sessions are database-backed, but
 investigation execution is still a bounded in-process worker and is not durable across
-restarts. No Docker production deployment, PostgreSQL privilege model, distributed
-rate-limiter, MFA, email verification, password recovery, account lockout workflow, or
-security monitoring/alerting has been implemented or verified. Complete these items and
-an independent threat review before exposing the service to untrusted networks.
+restarts. The PostgreSQL role bootstrap and verifier are provided, but no live PostgreSQL
+grants, Docker deployment, or reverse-proxy/TLS behavior has been verified. There is no
+distributed rate limiter, MFA, email verification, password recovery, account lockout
+workflow, audit retention/immutable archive, or security monitoring/alerting. Complete
+deployment-specific checks and an independent threat review before exposing the service
+to untrusted networks.

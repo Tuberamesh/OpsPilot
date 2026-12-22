@@ -4,6 +4,8 @@ import uuid
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -14,6 +16,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     log_level: str = "INFO"
     database_url: str = "postgresql+psycopg://localhost:54329/opspilot"
+    migration_database_url: str | None = None
     investigation_database_url: str | None = None
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:3b"
@@ -67,15 +70,73 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_URL must be explicitly configured in production.")
             if not self.database_url.startswith("postgresql"):
                 raise ValueError("Production DATABASE_URL must use PostgreSQL.")
+            if (
+                "investigation_database_url" not in self.model_fields_set
+                or not self.investigation_database_url
+            ):
+                raise ValueError(
+                    "INVESTIGATION_DATABASE_URL must be explicitly configured in production."
+                )
+            if not self.investigation_database_url.startswith("postgresql"):
+                raise ValueError("Production INVESTIGATION_DATABASE_URL must use PostgreSQL.")
+            try:
+                application_url = make_url(self.database_url)
+                investigation_url = make_url(self.investigation_database_url)
+            except (ArgumentError, ValueError):
+                raise ValueError(
+                    "Production database URLs must be valid PostgreSQL URLs."
+                ) from None
+            if application_url.database != investigation_url.database:
+                raise ValueError(
+                    "Production database connections must target the same PostgreSQL database."
+                )
+            if self.migration_database_url:
+                try:
+                    migration_url = make_url(self.migration_database_url)
+                except (ArgumentError, ValueError):
+                    raise ValueError(
+                        "MIGRATION_DATABASE_URL must be a valid PostgreSQL URL."
+                    ) from None
+                if (
+                    not migration_url.drivername.startswith("postgresql")
+                    or not migration_url.username
+                ):
+                    raise ValueError(
+                        "MIGRATION_DATABASE_URL must be a valid PostgreSQL URL."
+                    )
+                if migration_url.database != application_url.database:
+                    raise ValueError(
+                        "Production migrations must target the same PostgreSQL database."
+                    )
+                if migration_url.username in {
+                    application_url.username,
+                    investigation_url.username,
+                }:
+                    raise ValueError(
+                        "Production migrations must use a separate PostgreSQL role."
+                    )
+            if (
+                not application_url.username
+                or not investigation_url.username
+                or application_url.username == investigation_url.username
+            ):
+                raise ValueError(
+                    "Production investigation and application connections must use a different "
+                    "PostgreSQL role."
+                )
             if not self.cors_origins or any(
                 origin == "*" or not origin.startswith("https://")
                 for origin in self.cors_origins
             ):
-                raise ValueError("Production CORS_ORIGINS must contain only explicit HTTPS origins.")
+                raise ValueError(
+                    "Production CORS_ORIGINS must contain only explicit HTTPS origins."
+                )
             if self.auth_registration_enabled:
                 raise ValueError("AUTH_REGISTRATION_ENABLED must be false in production.")
             if self.session_cookie_secure is False:
                 raise ValueError("SESSION_COOKIE_SECURE cannot be disabled in production.")
+            if self.log_level.strip().upper() == "DEBUG":
+                raise ValueError("LOG_LEVEL cannot be DEBUG in production.")
         return self
 
     @property
@@ -84,7 +145,9 @@ class Settings(BaseSettings):
 
     @property
     def secure_session_cookie(self) -> bool:
-        return self.session_cookie_secure if self.session_cookie_secure is not None else self.is_production
+        if self.session_cookie_secure is not None:
+            return self.session_cookie_secure
+        return self.is_production
 
     def resolve_path(self, path: Path) -> Path:
         return path if path.is_absolute() else PROJECT_ROOT / path

@@ -68,6 +68,16 @@ resources. Existing records keep nullable owner IDs and are visible only to admi
 than being silently assigned to an invented owner. MCP applies a configured active local
 user identity; this is not remote identity federation or process isolation.
 
+## ADR-13: Separate PostgreSQL runtime identities
+
+Keep schema ownership and migrations out of the API process. Use a distinct runtime role
+for application tables and a restricted read-only role for the investigation SQL tool.
+The runtime role may append audit records but cannot update, delete, or truncate them; this
+is not tamper-proof because the application can still insert events and database owners
+can change the table. Grant defaults assume a dedicated OpsPilot database and are checked
+by an operator-run verifier. Production credentials and grants require live deployment
+verification.
+
 ## Trade-offs
 
 - A 3B model has limited reasoning quality; schema validation and deterministic lexical checks can reject unsupported claims but do not prove general semantic entailment.

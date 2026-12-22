@@ -6,10 +6,13 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      OPSPILOT_APP_PASSWORD: ${OPSPILOT_APP_PASSWORD:?Set OPSPILOT_APP_PASSWORD in .env}
+      OPSPILOT_INVESTIGATOR_PASSWORD: ${OPSPILOT_INVESTIGATOR_PASSWORD:?Set OPSPILOT_INVESTIGATOR_PASSWORD in .env}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-54329}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s

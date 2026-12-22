@@ -130,7 +130,24 @@ alembic downgrade -1
 alembic check
 ```
 
-The database URL is read from the root `.env` through backend settings.
+Alembic uses `MIGRATION_DATABASE_URL` when set and otherwise falls back to
+`DATABASE_URL` for backwards-compatible local setups. Production deployments should
+provide migration credentials only to Alembic, not to the API process.
 
-For MCP or workflow database investigation, `INVESTIGATION_DATABASE_URL` optionally selects a separate connection URL; otherwise the application `DATABASE_URL` is used. Even when using the application database, the tool wraps each query in a read-only transaction, applies a timeout/row cap, and writes query audit metadata to `audit_logs`. Production deployment must additionally use database credentials that cannot write to operational data.
+The application runtime uses a non-owner `DATABASE_URL`. Investigation SQL uses
+`INVESTIGATION_DATABASE_URL`, which production configuration requires to use a distinct
+PostgreSQL role. The provided role bootstrap grants the application role access to the
+OpsPilot tables but not `alembic_version`; it allows only SELECT and INSERT on `audit_logs`.
+The investigator role receives SELECT on `investigation_demo_records` only, with no
+access to incidents, reports, users, documents, or audit rows. Run the provisioning script
+after migrations to apply the table-specific grant, and run
+`backend/scripts/verify_postgres_roles.py` to check the live grants.
+
+The grants revoke PUBLIC database/schema access, deny the app and investigator roles
+database CREATE/TEMP and schema CREATE, and grant only schema USAGE. They assume a
+dedicated OpsPilot database and the `public` schema; do not share that schema with
+unrelated applications. New tables are not granted automatically: update the provisioning
+allowlist and rerun it after migrations that add tables. Table ownership and schema changes
+belong to the migration/owner credential. PostgreSQL roles, grants, and the verifier have
+not been exercised against a live server in this environment.
 

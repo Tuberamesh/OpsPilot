@@ -7,7 +7,10 @@ requires-python = ">=3.12,<3.13"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra -m 'not integration'"
-markers = ["integration: tests requiring a locally running Ollama model"]
+markers = [
+    "integration: tests requiring a locally running Ollama model",
+    "postgres: tests requiring provisioned PostgreSQL roles",
+]
 
 [tool.ruff]
 line-length = 100

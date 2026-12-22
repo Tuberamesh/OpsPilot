@@ -99,6 +99,24 @@ Phase 5 implementation and verification are complete for the local development s
 Phase 7's local implementation is in place, but the open deployment and operational checks
 mean production readiness is not established. Phase 8 has not been started.
 
+## Phase 7.1: Operational Security and Deployment Verification
+
+- [x] Inspect database roles, auth/RBAC, ownership, MCP/SQL restrictions, audit access,
+  proxy assumptions, and in-process investigation recovery
+- [x] Add separate runtime, investigation, and migration connection configuration
+- [x] Add PostgreSQL role provisioning and live privilege-verification tooling
+- [x] Enforce distinct production investigation credentials and reject DEBUG logging
+- [x] Document TLS/proxy trust, one-process limits, role setup, audit retention, and
+  deployment boundaries
+- [x] Add focused configuration and role-policy tests
+- [ ] Run PostgreSQL role provisioning and verifier against a live isolated PostgreSQL DB
+- [ ] Verify Compose startup, migrations, TLS/reverse-proxy behavior, backups, and restore
+- [ ] Select an audit retention/archive policy and verify operational access controls
+- [ ] Perform independent threat review before exposing the service to untrusted networks
+
+Phase 7.1 code and documentation are implemented locally. PostgreSQL, Docker, proxy/TLS,
+and production deployment behavior remain unverified. Phase 8 has not been started.
+
 ## Phase 8: Final Release
 
 - [ ] Complete documentation

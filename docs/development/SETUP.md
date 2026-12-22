@@ -15,7 +15,10 @@ cp .env.example .env
 cp frontend/.env.example frontend/.env.local
 ```
 
-Set a local PostgreSQL password in `.env`, and keep `DATABASE_URL` consistent with the values used by Compose. The example credentials are placeholders for development only.
+Set the local owner, application, and investigation passwords in `.env`. The example
+credentials are placeholders for development only. `DATABASE_URL` is the runtime role;
+Alembic uses `MIGRATION_DATABASE_URL`; the investigation tool uses its separate
+read-only `INVESTIGATION_DATABASE_URL`.
 
 Start PostgreSQL:
 
@@ -23,6 +26,19 @@ Start PostgreSQL:
 docker compose up -d postgres
 docker compose ps
 ```
+
+Compose runs the role bootstrap script for a new PostgreSQL volume. If the volume already
+exists, apply the role setup manually, and repeat it after migrations so the investigator
+role receives its one table grant:
+
+```bash
+docker compose exec -T postgres sh /docker-entrypoint-initdb.d/10-opspilot-roles.sh
+```
+
+For an existing volume, keep the same `POSTGRES_USER` and `POSTGRES_PASSWORD` that
+initialized it; changing those Compose values does not rename or reconfigure PostgreSQL
+roles in an existing volume. Update `DATABASE_URL` to `opspilot_app`, add the new app and
+investigator passwords, and set their URLs before starting the API.
 
 Start the backend:
 
@@ -34,10 +50,13 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 alembic upgrade head
 python scripts/create_admin.py
+python scripts/verify_postgres_roles.py
 uvicorn app.main:app --reload
 ```
 
-Apply later schema changes with `alembic upgrade head`; inspect database/model parity with `alembic check`.
+Apply later schema changes with `alembic upgrade head`; the migration command uses
+`MIGRATION_DATABASE_URL` while application runtime uses `DATABASE_URL`. Repeat the role
+setup command after a schema upgrade, then run `alembic check` and the role verifier.
 The bootstrap command interactively creates an administrator. Registration creates only
 Engineer accounts. See [authentication and authorization](../security/SECURITY.md) and
 [environment configuration](./CONFIGURATION.md) for the role matrix and production

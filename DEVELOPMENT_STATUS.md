@@ -2,8 +2,8 @@
 
 ## Current Phase
 
-Phase 7 - Security, Authentication, Authorization and Production Hardening
-(local implementation in place; production and operational verification remain open).
+Phase 7/7.1 - Security controls and operational role/deployment guidance are implemented
+locally; production and infrastructure verification remain open.
 
 ## Last Verified
 
@@ -132,6 +132,61 @@ and SQLite migration round-trip. See Phase 7 verification below for exact curren
 - Security controls have not undergone an independent threat assessment. PostgreSQL
   least-privilege deployment, Docker/reverse-proxy operation, audit retention, backups,
   and production monitoring need deployment-specific verification.
+
+## Phase 7.1 Operational Security Review
+
+### Findings and changes
+
+- The local Compose database's `POSTGRES_USER` was also used by application and migration
+  connections. The investigation SQL tool fell back to the application URL when its
+  separate URL was unset. Added separate runtime, investigation, and migration URLs,
+  PostgreSQL role bootstrap, and an operator-run live privilege verifier.
+- The provisioning script grants the runtime role access only to named OpsPilot tables,
+  revokes access to `alembic_version`, and limits its `audit_logs` grant to SELECT/INSERT.
+  The investigator role receives SELECT on the synthetic `investigation_demo_records`
+  table only. The live verifier rejects ownership/elevated grants and future tables are
+  not granted automatically; these controls have not yet been applied or verified against
+  a live database.
+- Production settings now require the explicit investigator URL to use a distinct role
+  on the same PostgreSQL database and reject DEBUG logging. Production already rejected
+  public registration and insecure cookies; regression tests now cover those existing
+  controls. Alembic now prefers `MIGRATION_DATABASE_URL`, keeping migration credentials
+  separable from runtime.
+- Added deployment guidance for database role provisioning, reverse-proxy header trust,
+  TLS termination, one-process limits, audit retention, and unsupported production claims.
+  Audit retention remains an explicit operator decision; there is no automatic purge or
+  tamper-proof archive.
+- No implementation was added for durable worker execution, distributed rate limiting,
+  TLS termination, or production hosting. The existing worker and request limiter remain
+  process-local.
+
+### Phase 7.1 verification
+
+- **Backend:** `102 passed, 1 skipped, 2 deselected` with
+  `cd backend && .venv/bin/python -m pytest -q`. The skipped test is the optional live
+  PostgreSQL role check; the two deselected tests are opt-in integrations.
+- **Frontend:** `15 passed`; TypeScript typecheck, production build, and lint passed.
+- **Migrations:** SQLite upgrade, downgrade, re-upgrade, and `alembic check` passed.
+  Offline PostgreSQL SQL generation also succeeded with a percent-encoded migration URL;
+  no PostgreSQL connection was made by that check.
+- **Configuration and tooling:** PostgreSQL role-policy and production config tests
+  passed; provisioning shell syntax, Compose YAML parsing, and `git diff --check` passed.
+- **Unavailable checks:** Docker is unavailable and `pg_isready` found no PostgreSQL
+  server. Live role grants, Compose startup, migrations on PostgreSQL, reverse-proxy/TLS,
+  backup/restore, production ingress, and audit retention behavior remain unverified.
+  Ruff is not installed. No claim of production readiness is made.
+
+### Remaining operational risks
+
+- A PostgreSQL owner/superuser can still alter or delete audit events; a compromised app
+  can append misleading events. Retention, archive, and restore policies are unset.
+- Role provisioning is not applied to an existing database until an operator runs the
+  script and checks grants. Existing role ownership or unexpected grants require live
+  database review; the verifier intentionally fails for unapproved access.
+- Deployment must keep migration credentials out of the API process and run one API
+  process/worker. The app has no proxy configuration, durable queue, or distributed
+  limiter, and the frontend still needs separate secured production hosting.
+- Independent threat review and real infrastructure verification are outstanding.
 
 See [TASKS.md](TASKS.md) for open verification work. Phase 8 has not been started.
 

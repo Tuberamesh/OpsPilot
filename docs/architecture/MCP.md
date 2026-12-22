@@ -40,9 +40,11 @@ hash, table names, result count, duration, actor, and outcome, but not SQL text 
 parameter values. Operational incidents, reports, users, and audit records are not
 available to this SQL tool.
 
-The database URL may be separated with `INVESTIGATION_DATABASE_URL`. Regardless of URL
-choice, configure a database identity with appropriate read privileges for any non-demo
-environment. The MCP server has no arbitrary filesystem tool and exposes no remediation
+The database URL is separated with `INVESTIGATION_DATABASE_URL` in production and is
+required to use a different PostgreSQL role from the application runtime. The role
+bootstrap grants that identity SELECT on the synthetic table only. The local development
+setting may still fall back to `DATABASE_URL`; production configuration rejects that
+fallback. The MCP server has no arbitrary filesystem tool and exposes no remediation
 actions. The configured user identity does not protect against a hostile process running
 with the same OS account.
 

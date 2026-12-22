@@ -15,6 +15,7 @@ The initial release is a local-first, source-grounded application designed to di
 - [MCP tools](docs/architecture/MCP.md)
 - [Security and access control](docs/security/SECURITY.md)
 - [Environment configuration](docs/development/CONFIGURATION.md)
+- [Deployment and operational security](docs/development/DEPLOYMENT.md)
 - [API contracts](docs/api/CONTRACTS.md)
 - [Investigation API](docs/api/INVESTIGATIONS.md)
 - [AI evaluation](docs/evaluation/AI_EVALUATION.md)
@@ -50,7 +51,10 @@ cp .env.example .env
 cp frontend/.env.example frontend/.env.local
 ```
 
-Edit `.env` and set a local PostgreSQL password. Keep `DATABASE_URL` consistent with the PostgreSQL settings. The example values are development placeholders, not production credentials.
+Edit `.env` and set local owner, application, and investigation passwords. `DATABASE_URL`
+uses the application role, `MIGRATION_DATABASE_URL` is used only by Alembic, and
+`INVESTIGATION_DATABASE_URL` uses the SQL tool's separate read-only role. The example
+values are development placeholders, not production credentials.
 
 Install and start Ollama separately from Docker:
 
@@ -78,6 +82,8 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 alembic upgrade head
+docker compose exec -T postgres sh /docker-entrypoint-initdb.d/10-opspilot-roles.sh
+python scripts/verify_postgres_roles.py
 python scripts/create_admin.py
 uvicorn app.main:app --reload
 ```
@@ -142,8 +148,8 @@ Configure an MCP host to launch that command from the `backend/` directory. It e
 (cd backend && .venv/bin/python -m pytest -q)
 (cd backend && .venv/bin/python -m pytest -m integration -s tests/test_investigation_real_model.py)
 (cd backend && .venv/bin/python -m app.evaluation.runner --output /tmp/opspilot-evaluation.json)
-(cd backend && DATABASE_URL=sqlite+pysqlite:////tmp/opspilot-migration-check.sqlite .venv/bin/alembic upgrade head)
-(cd backend && DATABASE_URL=sqlite+pysqlite:////tmp/opspilot-migration-check.sqlite .venv/bin/alembic check)
+(cd backend && MIGRATION_DATABASE_URL=sqlite+pysqlite:////tmp/opspilot-migration-check.sqlite .venv/bin/alembic upgrade head)
+(cd backend && MIGRATION_DATABASE_URL=sqlite+pysqlite:////tmp/opspilot-migration-check.sqlite .venv/bin/alembic check)
 (cd frontend && npm test)
 (cd frontend && npm run typecheck)
 (cd frontend && npm run build)
@@ -165,14 +171,16 @@ The evaluation runner writes `metrics: null` when no prediction file is supplied
   [Security and access control](docs/security/SECURITY.md).
 - Security controls are not a production-readiness claim: rate limits are process-local,
   MCP identity comes from local process configuration, and TLS/reverse-proxy behavior,
-  PostgreSQL least-privilege setup, audit retention, backups, and deployment hardening
-  still require verification.
+  PostgreSQL role grants, audit retention, backups, and deployment hardening still
+  require verification. The local role bootstrap and verifier are implementation aids,
+  not live PostgreSQL verification.
 - Backend tests use isolated SQLite databases. Docker-managed PostgreSQL runtime remains unverified in this environment.
 - Incident deletion cascades investigation runs; audit history is retained with the deleted resource ID and no incident foreign key.
 
 ## Current Phase
 
-Phase 7 — Security, Authentication, Authorization and Production Hardening. See
-[Development Status](DEVELOPMENT_STATUS.md) for what is implemented and what remains
-unverified. Later phases have not been started.
+Phase 7 and Phase 7.1 — security controls and operational role/deployment guidance are
+implemented locally; production infrastructure remains unverified. See
+[Development Status](DEVELOPMENT_STATUS.md) for exact results and limitations. Phase 8
+has not been started.
 
